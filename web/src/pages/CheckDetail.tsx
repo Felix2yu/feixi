@@ -18,7 +18,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { StatusGlyph } from '../components/StatusGlyph';
 import { Button, CopyButton, EmptyState, cx, useToast } from '../components/ui';
 import { api } from '../lib/api';
-import { buildRuns, timelineColor, type FlipEvent } from '../lib/timeline';
+import {
+  adaptiveWindow,
+  buildRuns,
+  observedPeriod,
+  summarizeRuns,
+  timelineColor,
+  windowLabel,
+  type FlipEvent
+} from '../lib/timeline';
 import { statusMeta } from '../lib/status';
 import { formatDateTime, fromNow, humanDuration } from '../lib/time';
 import type { Ping, StreamEvent } from '../lib/types';
@@ -43,7 +51,15 @@ export default function CheckDetail() {
 
   const check = useQuery({ queryKey: ['check', uuid], queryFn: () => api.check(uuid) });
   const pings = useQuery({ queryKey: ['pings', uuid], queryFn: () => api.pings(uuid) });
-  const flips = useQuery({ queryKey: ['flips', uuid], queryFn: () => api.flips(uuid, 24 * 3600) });
+  // 窗口跟着探测节奏走：每天一次的任务看 30 天，5 分钟一次的任务仍是 24 小时。
+  const period =
+    observedPeriod(pings.data?.pings ?? []) ??
+    (check.data?.timeout ? check.data.timeout * 1000 : null);
+  const windowMs = adaptiveWindow(period);
+  const flips = useQuery({
+    queryKey: ['flips', uuid, windowMs],
+    queryFn: () => api.flips(uuid, Math.round(windowMs / 1000))
+  });
   const downtimes = useQuery({
     queryKey: ['downtimes', uuid],
     queryFn: () => api.downtimes(uuid, localZone)
@@ -132,7 +148,7 @@ export default function CheckDetail() {
             </span>
             {c.flapping ? (
               <span
-                className="rounded bg-late/15 px-1.5 py-0.5 text-xs font-medium text-late"
+                className="rounded bg-late/10 px-1.5 py-0.5 text-xs font-medium text-late-ink"
                 title="状态频繁翻转，逐条告警已合并"
               >
                 抖动中
@@ -140,7 +156,7 @@ export default function CheckDetail() {
             ) : null}
             {c.failure_count ? (
               <span
-                className="rounded bg-late/15 px-1.5 py-0.5 text-xs font-medium text-late"
+                className="rounded bg-late/10 px-1.5 py-0.5 text-xs font-medium text-late-ink"
                 title={`连续失败 ${c.failure_count} 次${c.failure_tolerance ? `，容忍 ${c.failure_tolerance} 次` : ''}`}
               >
                 连续失败 {c.failure_count}
@@ -205,6 +221,8 @@ export default function CheckDetail() {
           <Button
             size="sm"
             variant="danger"
+            title="删除检查项"
+            aria-label="删除检查项"
             onClick={() => {
               if (window.confirm('删除这个检查项？')) remove.mutate();
             }}
@@ -219,6 +237,7 @@ export default function CheckDetail() {
         <div className="flex items-center gap-2">
           <input
             readOnly
+            aria-label="Ping 地址"
             value={c.ping_url}
             className="min-w-0 flex-1 truncate rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs"
           />
@@ -227,6 +246,7 @@ export default function CheckDetail() {
         <div className="flex items-center gap-2">
           <input
             readOnly
+            aria-label="检查项 UUID"
             value={c.uuid}
             className="min-w-0 flex-1 truncate rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs"
           />
@@ -250,8 +270,8 @@ export default function CheckDetail() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2 rounded-lg border border-line bg-surface p-4 dark:bg-transparent">
-          <h2 className="text-sm font-semibold">最近 24 小时</h2>
-          <Timeline flips={flips.data?.flips ?? []} status={c.status} />
+          <h2 className="text-sm font-semibold">最近 {windowLabel(windowMs)}</h2>
+          <Timeline flips={flips.data?.flips ?? []} status={c.status} windowMs={windowMs} />
         </div>
         <div className="space-y-2 rounded-lg border border-line bg-surface p-4 dark:bg-transparent">
           <h2 className="text-sm font-semibold">月度可用率（{localZone}）</h2>
@@ -294,31 +314,52 @@ export default function CheckDetail() {
           <EmptyState>从未收到 ping。</EmptyState>
         ) : (
           <table className="w-full text-xs">
+            <caption className="sr-only">Ping 记录</caption>
             <thead className="text-left text-ink-soft">
               <tr>
-                <th className="py-1 font-medium">#</th>
-                <th className="py-1 font-medium">类型</th>
-                <th className="py-1 font-medium">时间</th>
-                <th className="py-1 font-medium">时长</th>
-                <th className="py-1 font-medium">退出码</th>
-                <th className="py-1 font-medium">方法</th>
-                <th className="py-1 font-medium">来源</th>
-                <th className="py-1 font-medium">UA</th>
-                <th className="py-1" />
+                <th scope="col" className="py-1 font-medium">
+                  #
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  类型
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  时间
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  时长
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  退出码
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  方法
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  来源
+                </th>
+                <th scope="col" className="py-1 font-medium">
+                  UA
+                </th>
+                <th scope="col" className="py-1">
+                  <span className="sr-only">请求体</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {(pings.data?.pings ?? []).map((p: Ping) => (
                 <Fragment key={p.n}>
-                  <tr className="border-t border-line">
+                  <tr className={cx('border-t border-line', p.type === 'fail' && 'bg-down/5')}>
                     <td className="py-1 text-ink-soft">{p.n}</td>
-                    <td className="py-1">{kindLabel(p.type)}</td>
+                    <td className={cx('py-1', p.type === 'fail' && 'font-medium text-down-ink')}>
+                      {kindLabel(p.type)}
+                    </td>
                     <td className="py-1">{formatDateTime(p.date)}</td>
                     <td className="py-1">{p.duration ? humanDuration(p.duration * 1000) : '—'}</td>
                     <td
                       className={cx(
                         'py-1',
-                        p.exit_status ? 'font-medium text-down' : 'text-ink-soft'
+                        p.exit_status ? 'font-medium text-down-ink' : 'text-ink-soft'
                       )}
                     >
                       {p.exit_status !== undefined && p.exit_status !== null ? p.exit_status : '—'}
@@ -374,21 +415,57 @@ function kindLabel(kind: Ping['type']): string {
 // Timeline renders the window as continuous spans: one block per state, width
 // proportional to how long it lasted. Rasterising it into fixed cells made three
 // real transitions look like a hundred events.
-function Timeline({ flips, status }: { flips: FlipEvent[]; status: string }) {
-  const windowMs = 24 * 3600 * 1000;
+function Timeline({
+  flips,
+  status,
+  windowMs
+}: {
+  flips: FlipEvent[];
+  status: string;
+  windowMs: number;
+}) {
   const now = Date.now();
   const runs = buildRuns(flips, status, now, windowMs);
+  const { downRuns, downMs } = summarizeRuns(runs);
+  const summary = downRuns
+    ? `${downRuns} 段宕机，共 ${humanDuration(downMs)}`
+    : '窗口内没有宕机记录';
 
   return (
-    <div className="flex h-8 items-stretch overflow-hidden rounded">
-      {runs.map((r, i) => (
-        <span
-          key={i}
-          title={`${labelFor(r.state)} · ${humanDuration(r.to - r.from)}`}
-          style={{ background: timelineColor(r.state), flexGrow: (r.to - r.from) / windowMs }}
-        />
-      ))}
+    <div className="space-y-1.5">
+      <div
+        role="img"
+        aria-label={`最近 ${windowLabel(windowMs)}的状态：${summary}`}
+        className="flex h-8 items-stretch overflow-hidden rounded"
+      >
+        {runs.map((r, i) => (
+          <span
+            key={i}
+            className="min-w-0.5"
+            title={`${labelFor(r.state)} · ${humanDuration(r.to - r.from)}`}
+            style={{ background: timelineColor(r.state), flexGrow: (r.to - r.from) / windowMs }}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-ink-soft">
+        <span>{summary}</span>
+        <span className="flex items-center gap-2">
+          <Legend color="var(--color-tl-up)" text="正常" />
+          <Legend color="var(--color-tl-late)" text="延迟" />
+          <Legend color="var(--color-tl-down)" text="宕机" />
+          <Legend color="var(--color-tl-none)" text="无记录" />
+        </span>
+      </div>
     </div>
+  );
+}
+
+function Legend({ color, text }: { color: string; text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="h-2 w-2 rounded-sm" style={{ background: color }} aria-hidden="true" />
+      {text}
+    </span>
   );
 }
 
@@ -423,29 +500,38 @@ function EventStream({
       ) : events.length === 0 ? (
         <EmptyState>还没有事件。</EmptyState>
       ) : (
-        <ul className="max-h-96 space-y-1 overflow-auto pr-1">
-          {events.map((e, i) => (
-            <li
-              key={i}
-              className="flex items-start gap-2 border-t border-line py-1 text-xs first:border-t-0"
-            >
-              <span className="mt-0.5 w-32 shrink-0 text-ink-soft">{formatDateTime(e.date)}</span>
-              <EventIcon e={e} />
-              <span className="min-w-0 flex-1">
-                <EventText e={e} />
-              </span>
-              {e.type === 'notification' && e.error ? (
-                <button
-                  className="inline-flex shrink-0 items-center gap-1 rounded border border-line px-1.5 py-0.5 text-ink-soft hover:text-ink disabled:opacity-50"
-                  disabled={retrying}
-                  title={e.error === 'Sending' ? '正在投递中' : e.error}
-                  onClick={() => e.type === 'notification' && onRetry(e.code)}
-                >
-                  <RefreshCw size={11} /> 重发
-                </button>
-              ) : null}
-            </li>
-          ))}
+        <ul tabIndex={0} aria-label="事件流列表" className="max-h-96 space-y-1 overflow-auto pr-1">
+          {events.map((e, i) => {
+            const alert =
+              (e.type === 'ping' && e.kind === 'fail') ||
+              (e.type === 'flip' && e.new_status === 'down') ||
+              (e.type === 'notification' && !!e.error && e.error !== 'Sending');
+            return (
+              <li
+                key={i}
+                className={cx(
+                  'flex items-start gap-2 border-t border-line py-1 text-xs first:border-t-0',
+                  alert && 'bg-down/5'
+                )}
+              >
+                <span className="mt-0.5 w-32 shrink-0 text-ink-soft">{formatDateTime(e.date)}</span>
+                <EventIcon e={e} />
+                <span className="min-w-0 flex-1">
+                  <EventText e={e} />
+                </span>
+                {e.type === 'notification' && e.error ? (
+                  <button
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-line px-1.5 py-0.5 text-ink-soft hover:text-ink disabled:opacity-50"
+                    disabled={retrying}
+                    title={e.error === 'Sending' ? '正在投递中' : e.error}
+                    onClick={() => e.type === 'notification' && onRetry(e.code)}
+                  >
+                    <RefreshCw size={11} /> 重发
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
@@ -454,21 +540,27 @@ function EventStream({
 
 function EventIcon({ e }: { e: StreamEvent }) {
   if (e.type === 'ping') {
-    return <Activity size={14} className="mt-0.5 shrink-0 text-ink-soft" />;
+    return (
+      <Activity
+        size={14}
+        className={cx('mt-0.5 shrink-0', e.kind === 'fail' ? 'text-down-ink' : 'text-ink-soft')}
+      />
+    );
   }
   if (e.type === 'notification') {
     const tone = e.error
-      ? 'text-down'
+      ? 'text-down-ink'
       : e.status === 'stable'
-        ? 'text-up'
+        ? 'text-up-ink'
         : e.status === 'flap'
-          ? 'text-late'
+          ? 'text-late-ink'
           : 'text-ink-soft';
     return <BellRing size={14} className={cx('mt-0.5 shrink-0', tone)} />;
   }
   if (e.new_status === 'down')
-    return <ArrowDownCircle size={14} className="mt-0.5 shrink-0 text-down" />;
-  if (e.new_status === 'up') return <ArrowUpCircle size={14} className="mt-0.5 shrink-0 text-up" />;
+    return <ArrowDownCircle size={14} className="mt-0.5 shrink-0 text-down-ink" />;
+  if (e.new_status === 'up')
+    return <ArrowUpCircle size={14} className="mt-0.5 shrink-0 text-up-ink" />;
   return <PauseCircle size={14} className="mt-0.5 shrink-0 text-ink-soft" />;
 }
 
@@ -479,15 +571,14 @@ function EventText({ e }: { e: StreamEvent }) {
     if (e.exit_status !== undefined) parts.push(`退出码 ${e.exit_status}`);
     if (e.rid) parts.push(`rid ${e.rid}`);
     return (
-      <>
-        收到信号：
-        {parts.join(' · ')}
-      </>
+      <span className={cx(e.kind === 'fail' && 'font-medium text-down-ink')}>
+        收到信号：{parts.join(' · ')}
+      </span>
     );
   }
   if (e.type === 'flip') {
     return (
-      <span className={cx(e.new_status === 'down' && 'font-medium text-down')}>
+      <span className={cx(e.new_status === 'down' && 'font-medium text-down-ink')}>
         {flipText(e.old_status, e.new_status, e.reason)}
       </span>
     );
@@ -511,7 +602,7 @@ function EventText({ e }: { e: StreamEvent }) {
     return <span className="text-ink-soft">正在向「{e.channel || '已删除渠道'}」投递…</span>;
   }
   return (
-    <span className="text-down">
+    <span className="text-down-ink">
       向「{e.channel || '已删除渠道'}」发送失败：{e.error}
     </span>
   );

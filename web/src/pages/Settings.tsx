@@ -120,8 +120,10 @@ function Row({ label, value, hint }: { label: string; value?: string; hint?: str
   return (
     <div className="flex items-baseline gap-2">
       <dt className="w-28 shrink-0 text-xs text-ink-soft">{label}</dt>
-      <dd className="min-w-0 flex-1 truncate font-mono text-xs">{value ?? '…'}</dd>
-      {hint ? <span className="shrink-0 text-[10px] text-ink-soft">{hint}</span> : null}
+      <dd className="flex min-w-0 flex-1 items-baseline gap-2 font-mono text-xs">
+        <span className="truncate">{value ?? '…'}</span>
+        {hint ? <span className="ml-auto shrink-0 text-[10px] text-ink-soft">{hint}</span> : null}
+      </dd>
     </div>
   );
 }

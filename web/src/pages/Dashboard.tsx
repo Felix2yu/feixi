@@ -169,11 +169,13 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-3">
+      <h1 className="sr-only">仪表板 · 检查项</h1>
       <div className="flex flex-wrap items-center gap-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="搜索名称、标签或 UUID"
+          aria-label="搜索检查项"
           className="min-w-40 flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-ink-soft dark:bg-transparent"
         />
         <Select
@@ -205,6 +207,8 @@ export default function Dashboard() {
             return (
               <button
                 key={tag}
+                type="button"
+                aria-pressed={on}
                 onClick={() =>
                   setTags((prev) => (on ? prev.filter((t) => t !== tag) : [...prev, tag]))
                 }
@@ -217,6 +221,7 @@ export default function Dashboard() {
               >
                 {status ? (
                   <span
+                    aria-hidden="true"
                     className={cx('mr-1 inline-block h-1.5 w-1.5 rounded-full', dotClass(status))}
                   />
                 ) : null}
@@ -378,6 +383,7 @@ export default function Dashboard() {
                       size="sm"
                       variant="ghost"
                       title="恢复监控"
+                      aria-label="恢复监控"
                       onClick={() => resume.mutate(c)}
                     >
                       <Play size={14} />
@@ -387,13 +393,14 @@ export default function Dashboard() {
                       size="sm"
                       variant="ghost"
                       title="暂停监控"
+                      aria-label="暂停监控"
                       onClick={() => pause.mutate(c)}
                     >
                       <Pause size={14} />
                     </Button>
                   )}
                   <Link to={`/checks/${c.uuid}/edit`}>
-                    <Button size="sm" variant="ghost" title="编辑">
+                    <Button size="sm" variant="ghost" title="编辑" aria-label="编辑">
                       <Pencil size={14} />
                     </Button>
                   </Link>
@@ -401,11 +408,12 @@ export default function Dashboard() {
                     size="sm"
                     variant="ghost"
                     title="删除"
+                    aria-label="删除"
                     onClick={() => {
                       if (window.confirm(`删除检查项“${c.name || c.uuid}”？`)) remove.mutate(c);
                     }}
                   >
-                    <Trash2 size={14} className="text-down" />
+                    <Trash2 size={14} className="text-down-ink" />
                   </Button>
                 </div>
               </div>
@@ -450,7 +458,9 @@ function SortHeader({
     <button
       type="button"
       title={hint}
-      aria-label={hint}
+      aria-label={
+        on ? `${hint}，当前${current.desc ? '降序' : '升序'}，点击切换` : `${hint}，点击排序`
+      }
       onClick={() => onChange(sortKey)}
       className={cx('hover:text-ink', on && 'text-ink', className)}
     >

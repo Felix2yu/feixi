@@ -14,14 +14,26 @@ export function StatusGlyph({
   const meta = statusMeta(status);
   if (started && status !== 'down') {
     return (
-      <span className="spinner" style={{ color: meta.color }} title={meta.tip} aria-label="运行中">
+      <span
+        className="spinner"
+        style={{ color: meta.color }}
+        title={meta.tip}
+        role="img"
+        aria-label={`运行中：${meta.tip}`}
+      >
         <span />
         <span />
         <span />
       </span>
     );
   }
-  const props = { size, style: { color: meta.color }, title: meta.tip, 'aria-label': meta.label };
+  const props = {
+    size,
+    style: { color: meta.color },
+    title: meta.tip,
+    role: 'img',
+    'aria-label': `${meta.label}：${meta.tip}`
+  };
   switch (status) {
     case 'up':
       return <CheckCircle2 {...props} />;
@@ -37,7 +49,8 @@ export function StatusGlyph({
           className="spinner"
           style={{ color: meta.color }}
           title={meta.tip}
-          aria-label="运行中"
+          role="img"
+          aria-label={`运行中：${meta.tip}`}
         >
           <span />
           <span />

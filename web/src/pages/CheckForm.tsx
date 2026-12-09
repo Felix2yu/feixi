@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Field,
+  FieldGroup,
   Input,
   Select,
   Textarea,
@@ -201,6 +202,8 @@ export default function CheckForm() {
           {(['simple', 'cron'] as const).map((k) => (
             <button
               key={k}
+              type="button"
+              aria-pressed={form.kind === k}
               onClick={() => setForm({ ...form, kind: k })}
               className={cx(
                 'rounded-md border px-3 py-1 text-sm',
@@ -216,11 +219,13 @@ export default function CheckForm() {
 
         {form.kind === 'simple' ? (
           <div className="space-y-3">
-            <Field label="期望间隔（超时时间）">
+            <FieldGroup label="期望间隔（超时时间）">
               <div className="flex flex-wrap items-center gap-2">
                 {TIMEOUT_PRESETS.map((p) => (
                   <button
                     key={p.seconds}
+                    type="button"
+                    aria-pressed={form.timeout === p.seconds}
                     onClick={() => setForm({ ...form, timeout: p.seconds })}
                     className={cx(
                       'rounded-md border px-2 py-1 text-xs',
@@ -234,13 +239,14 @@ export default function CheckForm() {
                 ))}
                 <Input
                   type="number"
+                  aria-label="自定义超时秒数"
                   className="w-28!"
                   value={form.timeout}
                   onChange={(e) => setForm({ ...form, timeout: Number(e.target.value) || 0 })}
                 />
                 <span className="text-xs text-ink-soft">秒</span>
               </div>
-            </Field>
+            </FieldGroup>
           </div>
         ) : (
           <div className="space-y-3">
@@ -257,6 +263,7 @@ export default function CheckForm() {
               <Input
                 value={form.schedule}
                 onChange={(e) => setForm({ ...form, schedule: e.target.value })}
+                aria-label="Cron 表达式"
                 className="font-mono"
                 placeholder="15 5 * * *"
               />
@@ -300,11 +307,13 @@ export default function CheckForm() {
           </div>
         )}
 
-        <Field label="宽限期" hint="超过期望时间后，再宽限多久才判定宕机">
+        <FieldGroup label="宽限期" hint="超过期望时间后，再宽限多久才判定宕机">
           <div className="flex flex-wrap items-center gap-2">
             {GRACE_PRESETS.map((g) => (
               <button
                 key={g}
+                type="button"
+                aria-pressed={form.grace === g}
                 onClick={() => setForm({ ...form, grace: g })}
                 className={cx(
                   'rounded-md border px-2 py-1 text-xs',
@@ -318,13 +327,14 @@ export default function CheckForm() {
             ))}
             <Input
               type="number"
+              aria-label="自定义宽限秒数"
               className="w-28!"
               value={form.grace}
               onChange={(e) => setForm({ ...form, grace: Number(e.target.value) || 0 })}
             />
             <span className="text-xs text-ink-soft">秒</span>
           </div>
-        </Field>
+        </FieldGroup>
       </Card>
 
       <Card className="space-y-3">
@@ -345,6 +355,8 @@ export default function CheckForm() {
             return (
               <button
                 key={ch.code}
+                type="button"
+                aria-pressed={on}
                 onClick={() =>
                   setForm({
                     ...form,
@@ -358,7 +370,7 @@ export default function CheckForm() {
                   on ? 'border-up bg-up/10 text-ink' : 'border-line text-ink-soft'
                 )}
               >
-                {on ? '✓ ' : ''}
+                {on ? <span aria-hidden="true">✓ </span> : null}
                 {ch.name}
               </button>
             );
@@ -390,6 +402,7 @@ export default function CheckForm() {
               type="number"
               min={0}
               max={100}
+              aria-label="失败容忍次数"
               className="w-24!"
               value={form.failure_tolerance}
               onChange={(e) =>
@@ -444,7 +457,7 @@ export default function CheckForm() {
           <Save size={14} /> {save.isPending ? '保存中…' : editing ? '保存' : '创建'}
         </Button>
         {save.error ? (
-          <span className="text-xs text-down">{(save.error as Error).message}</span>
+          <span className="text-xs text-down-ink">{(save.error as Error).message}</span>
         ) : null}
       </div>
     </div>

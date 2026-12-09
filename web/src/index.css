@@ -20,6 +20,17 @@
   --color-ink-soft: #5b6672;
   --color-accent: #1f2933;
   --color-accent-ink: #ffffff;
+
+  /* 状态色是徽章/圆点的品牌色，白底上做正文颜色对比度不足（2.5～3.6:1）。
+     文字另用一组深色 token，时间线同样用它，深色模式再换回亮色。 */
+  --color-up-ink: #2e7d32;
+  --color-late-ink: #b45309;
+  --color-down-ink: #b42318;
+  --color-idle-ink: #6b7280;
+  --color-tl-up: #2e7d32;
+  --color-tl-late: #b45309;
+  --color-tl-down: #b42318;
+  --color-tl-none: #e4e7eb;
 }
 
 /* 反相的两个 token 是选中态的底与字：ink 在深色里会变浅，不能直接拿来当底。 */
@@ -32,6 +43,14 @@
   --color-ink-soft: #97a1ad;
   --color-accent: #e6eaf0;
   --color-accent-ink: #12161c;
+  --color-up-ink: #4caf50;
+  --color-late-ink: #fe7d37;
+  --color-down-ink: #e05d44;
+  --color-idle-ink: #9aa3af;
+  --color-tl-up: #4caf50;
+  --color-tl-late: #fe7d37;
+  --color-tl-down: #e05d44;
+  --color-tl-none: #2a323d;
 }
 
 html,
@@ -42,6 +61,23 @@ body,
 
 :root {
   color-scheme: light;
+}
+
+/* 键盘焦点始终可见：几处输入框只靠边框变色，对比度不够。
+   body 前缀的选择器压过 Tailwind 的 outline-none 工具类。 */
+body :focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body {

@@ -43,6 +43,7 @@ export default function Badges() {
           <div className="flex flex-wrap items-center gap-2">
             <input
               readOnly
+              aria-label="状态页地址"
               value={statusPageURL}
               className="max-w-xl min-w-0 flex-1 truncate rounded border border-line bg-canvas px-2 py-1 font-mono text-[11px]"
             />
@@ -63,6 +64,8 @@ export default function Badges() {
         {variants.map((v) => (
           <button
             key={v.key}
+            type="button"
+            aria-pressed={variant === v.key}
             onClick={() => setVariant(v.key)}
             className={cx(
               'rounded-md border px-2.5 py-1 text-xs',
@@ -94,12 +97,13 @@ export default function Badges() {
                   {tag === '*' ? '全部' : tag}
                 </span>
                 {isSvg ? (
-                  <img src={url} alt={tag} className="h-5" />
+                  <img src={url} alt={tag === '*' ? '全部' : tag} className="h-5" />
                 ) : (
                   <code className="text-[11px] text-ink-soft">GET {url}</code>
                 )}
                 <input
                   readOnly
+                  aria-label={`${tag === '*' ? '全部' : tag} 徽章地址`}
                   value={url}
                   className="max-w-md min-w-0 flex-1 truncate rounded border border-line bg-canvas px-2 py-1 font-mono text-[11px]"
                 />
@@ -123,6 +127,7 @@ export default function Badges() {
               <img src={url} alt={c.name} className="h-5" />
               <input
                 readOnly
+                aria-label={`${c.name || c.uuid} 徽章地址`}
                 value={url}
                 className="max-w-md min-w-0 flex-1 truncate rounded border border-line bg-canvas px-2 py-1 font-mono text-[11px]"
               />

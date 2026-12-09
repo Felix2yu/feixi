@@ -12,31 +12,31 @@ const meta: Record<Display, StatusMeta> = {
   new: {
     label: '新建',
     color: '#9aa3af',
-    text: 'text-idle',
+    text: 'text-idle-ink',
     tip: '新检查项，从未收到过 ping。'
   },
   up: {
     label: '正常',
     color: '#4caf50',
-    text: 'text-up',
+    text: 'text-up-ink',
     tip: '一切正常，成功信号按时到达。'
   },
   grace: {
     label: '延迟',
     color: '#fe7d37',
-    text: 'text-late',
+    text: 'text-late-ink',
     tip: '成功信号迟到了，宽限期还没过。'
   },
   down: {
     label: '宕机',
     color: '#e05d44',
-    text: 'text-down',
+    text: 'text-down-ink',
     tip: '成功信号没来，宽限期已过。'
   },
   paused: {
     label: '暂停',
     color: '#9aa3af',
-    text: 'text-idle',
+    text: 'text-idle-ink',
     tip: '监控已暂停。发送 ping 即可恢复。'
   },
   started: {

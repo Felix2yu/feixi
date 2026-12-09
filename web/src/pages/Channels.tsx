@@ -81,7 +81,7 @@ export default function Channels() {
                 <Mail size={15} className="text-ink-soft" />
                 <span className="min-w-0 flex-1 truncate font-medium">{ch.name}</span>
                 {ch.disabled ? (
-                  <span className="rounded bg-down/10 px-1.5 py-0.5 text-[11px] text-down">
+                  <span className="rounded bg-down/10 px-1.5 py-0.5 text-[11px] text-down-ink">
                     已停用
                   </span>
                 ) : null}
@@ -96,7 +96,7 @@ export default function Channels() {
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-soft">
                 <span>{ch.up ? '宕机+恢复' : '仅宕机'}</span>
                 {ch.nag && nagPeriod > 0 ? (
-                  <span className="text-late">每 {humanDuration(nagPeriod * 1000)} 催促</span>
+                  <span className="text-late-ink">每 {humanDuration(nagPeriod * 1000)} 催促</span>
                 ) : null}
                 {ch.last_notify ? <span>最后发送 {formatDateTime(ch.last_notify)}</span> : null}
                 {ch.last_notify_duration ? (
@@ -104,7 +104,7 @@ export default function Channels() {
                 ) : null}
               </div>
               {ch.last_error ? (
-                <div className="truncate text-[11px] text-down" title={ch.last_error}>
+                <div className="truncate text-[11px] text-down-ink" title={ch.last_error}>
                   {ch.last_error}
                 </div>
               ) : null}
@@ -121,11 +121,12 @@ export default function Channels() {
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label={`删除渠道 ${ch.name}`}
                   onClick={() => {
                     if (window.confirm(`删除渠道“${ch.name}”？`)) remove.mutate(ch.code);
                   }}
                 >
-                  <Trash2 size={13} className="text-down" />
+                  <Trash2 size={13} className="text-down-ink" />
                 </Button>
               </div>
             </Card>
@@ -265,7 +266,7 @@ function ChannelForm({
             </span>
           )}
         </div>
-        {error ? <div className="text-xs text-down">{error}</div> : null}
+        {error ? <div className="text-xs text-down-ink">{error}</div> : null}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>取消</Button>
           <Button variant="primary" onClick={() => save.mutate()} disabled={save.isPending}>

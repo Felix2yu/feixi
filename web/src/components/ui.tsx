@@ -1,5 +1,14 @@
 import { Check, Copy } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -14,6 +23,7 @@ type ButtonProps = {
   title?: string;
   type?: 'button' | 'submit';
   className?: string;
+  'aria-label'?: string;
 };
 
 export function Button({
@@ -24,7 +34,8 @@ export function Button({
   disabled,
   title,
   type = 'button',
-  className
+  className,
+  'aria-label': ariaLabel
 }: ButtonProps) {
   const base =
     'inline-flex items-center gap-1.5 rounded-md border font-medium transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
@@ -33,18 +44,42 @@ export function Button({
     primary: 'bg-accent text-accent-ink border-accent hover:opacity-90',
     outline: 'bg-surface border-line text-ink hover:bg-canvas dark:bg-transparent',
     ghost: 'border-transparent bg-transparent text-ink-soft hover:text-ink',
-    danger: 'border-down/40 text-down hover:bg-down/10'
+    danger: 'border-down/40 text-down-ink hover:bg-down/10'
   }[variant];
   return (
     <button
       type={type}
       title={title}
+      aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
       className={cx(base, sizes, variants, className)}
     >
       {children}
     </button>
+  );
+}
+
+// FieldGroup 用于一组按钮 + 输入框：不能让 <label> 包住多个控件，
+// 否则点标题会误触第一个预设按钮。
+export function FieldGroup({
+  label,
+  hint,
+  children
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <span id={id} className="mb-1 block text-xs font-medium text-ink-soft">
+        {label}
+      </span>
+      {children}
+      {hint ? <span className="mt-1 block text-xs text-ink-soft">{hint}</span> : null}
+    </div>
   );
 }
 
@@ -129,24 +164,67 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  const titleId = useId();
+
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    const previous = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeRef.current();
+        return;
+      }
+      // 焦点锁在弹窗里，Tab 不会跑到背后的页面上。
+      if (e.key !== 'Tab' || !panel.current) return;
+      const focusable = panel.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panel.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-16">
       <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         className={cx(
-          'w-full rounded-lg border border-line bg-surface shadow-lg dark:bg-canvas',
+          'w-full rounded-lg border border-line bg-surface shadow-lg outline-none dark:bg-canvas',
           wide ? 'max-w-3xl' : 'max-w-lg'
         )}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-sm font-semibold">
+            {title}
+          </h2>
           <button onClick={onClose} className="text-ink-soft hover:text-ink" aria-label="关闭">
             ✕
           </button>
@@ -177,13 +255,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="fixed right-4 bottom-4 z-[60] flex flex-col gap-2">
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed right-4 bottom-4 z-[60] flex flex-col gap-2"
+      >
         {items.map((t) => (
           <div
             key={t.id}
             className={cx(
               'max-w-sm rounded-md border px-3 py-2 text-sm shadow',
-              t.kind === 'ok' ? 'border-up/40 bg-surface' : 'border-down/40 bg-surface text-down'
+              t.kind === 'ok'
+                ? 'border-up/40 bg-surface'
+                : 'border-down/40 bg-surface text-down-ink'
             )}
           >
             {t.text}
@@ -218,8 +302,13 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
 
   return (
     <Button size="sm" variant="ghost" onClick={copy} title="复制到剪贴板">
-      {copied ? <Check size={14} className="text-up" /> : <Copy size={14} />}
-      {label ? <span>{label}</span> : null}
+      <span aria-hidden="true">
+        {copied ? <Check size={14} className="text-up-ink" /> : <Copy size={14} />}
+      </span>
+      {label ? <span>{label}</span> : <span className="sr-only">复制到剪贴板</span>}
+      <span className="sr-only" aria-live="polite">
+        {copied ? '已复制' : ''}
+      </span>
     </Button>
   );
 }

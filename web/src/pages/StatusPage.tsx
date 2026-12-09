@@ -13,17 +13,17 @@ const REFRESH_MS = 5000;
 
 const banners = {
   ok: {
-    cls: 'border-up/30 bg-up/10 text-up',
+    cls: 'border-up/30 bg-up/10 text-up-ink',
     title: '所有系统运行正常',
     sub: '全部检查项都在按时上报。'
   },
   grace: {
-    cls: 'border-late/30 bg-late/10 text-late',
+    cls: 'border-late/30 bg-late/10 text-late-ink',
     title: '部分服务信号延迟',
     sub: '有检查项未按时上报，仍在宽限期内。'
   },
   down: {
-    cls: 'border-down/30 bg-down/10 text-down',
+    cls: 'border-down/30 bg-down/10 text-down-ink',
     title: '部分服务异常',
     sub: '有检查项已超过宽限期未恢复。'
   }
@@ -120,7 +120,7 @@ function Page({ data }: { data: StatusPageData }) {
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-sm font-medium">{c.name}</span>
                     {c.flapping && (
-                      <span className="rounded bg-late/15 px-1.5 py-0.5 text-[11px] text-late">
+                      <span className="rounded bg-late/10 px-1.5 py-0.5 text-[11px] text-late-ink">
                         抖动中
                       </span>
                     )}
