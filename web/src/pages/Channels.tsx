@@ -14,12 +14,14 @@ import {
   useToast
 } from '../components/ui';
 import { api } from '../lib/api';
+import { useConfirm } from '../lib/confirm';
 import { formatDateTime, humanDuration } from '../lib/time';
 import type { Channel } from '../lib/types';
 
 export default function Channels() {
   const client = useQueryClient();
   const toast = useToast();
+  const confirm = useConfirm();
   const list = useQuery({ queryKey: ['channels'], queryFn: api.channels });
   const meta = useQuery({ queryKey: ['meta'], queryFn: api.meta });
   const [editing, setEditing] = useState<Channel | null>(null);
@@ -122,8 +124,14 @@ export default function Channels() {
                   size="sm"
                   variant="ghost"
                   aria-label={`删除渠道 ${ch.name}`}
-                  onClick={() => {
-                    if (window.confirm(`删除渠道“${ch.name}”？`)) remove.mutate(ch.code);
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `删除渠道“${ch.name}”？`,
+                      description: '使用该渠道的历史通知记录会保留，但后续检查项无法再向它发送。',
+                      confirmLabel: '删除',
+                      danger: true
+                    });
+                    if (ok) remove.mutate(ch.code);
                   }}
                 >
                   <Trash2 size={13} className="text-down-ink" />

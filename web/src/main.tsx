@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
+import { ConfirmProvider } from './components/ConfirmProvider';
 import { ToastProvider } from './components/ui';
 import Badges from './pages/Badges';
 import Channels from './pages/Channels';
@@ -39,9 +40,11 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <ToastProvider>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <ConfirmProvider>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </ConfirmProvider>
   </ToastProvider>
 );
 

@@ -18,6 +18,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { StatusGlyph } from '../components/StatusGlyph';
 import { Button, CopyButton, EmptyState, cx, useToast } from '../components/ui';
 import { api } from '../lib/api';
+import { useConfirm } from '../lib/confirm';
 import {
   adaptiveWindow,
   buildRuns,
@@ -46,6 +47,7 @@ export default function CheckDetail() {
   const { uuid = '' } = useParams();
   const client = useQueryClient();
   const toast = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [openBody, setOpenBody] = useState<number | null>(null);
 
@@ -212,8 +214,14 @@ export default function CheckDetail() {
           <Button
             size="sm"
             title="删掉全部 ping 记录，状态回到「新建」，宕机统计保留"
-            onClick={() => {
-              if (window.confirm('清空历史 ping？状态回到「新建」，宕机统计保留。')) clear.mutate();
+            onClick={async () => {
+              const ok = await confirm({
+                title: '清空历史 ping？',
+                description: '状态回到「新建」，宕机统计保留。此操作不可撤销。',
+                confirmLabel: '清空',
+                danger: true
+              });
+              if (ok) clear.mutate();
             }}
           >
             <Eraser size={14} /> 清空历史
@@ -223,8 +231,14 @@ export default function CheckDetail() {
             variant="danger"
             title="删除检查项"
             aria-label="删除检查项"
-            onClick={() => {
-              if (window.confirm('删除这个检查项？')) remove.mutate();
+            onClick={async () => {
+              const ok = await confirm({
+                title: '删除这个检查项？',
+                description: '相关的 ping 历史与事件记录会一并删除，此操作不可撤销。',
+                confirmLabel: '删除',
+                danger: true
+              });
+              if (ok) remove.mutate();
             }}
           >
             <Trash2 size={14} />

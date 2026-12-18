@@ -7,7 +7,8 @@ import {
   useId,
   useRef,
   useState,
-  type ReactNode
+  type ReactNode,
+  type Ref
 } from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -24,6 +25,8 @@ type ButtonProps = {
   type?: 'button' | 'submit';
   className?: string;
   'aria-label'?: string;
+  // React 19：函数组件把 ref 当普通 prop 接收，确认框要把初始焦点送到取消按钮。
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({
@@ -35,7 +38,8 @@ export function Button({
   title,
   type = 'button',
   className,
-  'aria-label': ariaLabel
+  'aria-label': ariaLabel,
+  ref
 }: ButtonProps) {
   const base =
     'inline-flex items-center gap-1.5 rounded-md border font-medium transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
@@ -48,6 +52,7 @@ export function Button({
   }[variant];
   return (
     <button
+      ref={ref}
       type={type}
       title={title}
       aria-label={ariaLabel}
@@ -209,7 +214,13 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-16">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-16"
+      onMouseDown={(e) => {
+        // 只响应直接落在遮罩本层的按下：从面板内开始的文本选择拖到遮罩上不误关。
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         ref={panel}
         role="dialog"

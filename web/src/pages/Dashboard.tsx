@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Banner } from '../components/Banner';
 import { StatusGlyph } from '../components/StatusGlyph';
 import { Button, CopyButton, EmptyState, Select, cx, useToast } from '../components/ui';
 import { api } from '../lib/api';
+import { useConfirm } from '../lib/confirm';
 import { defaultSort, nextSort, sortChecks, type SortKey, type SortState } from '../lib/sort';
 import { countdown, fromNow, humanDuration } from '../lib/time';
 import type { Check, Display } from '../lib/types';
@@ -57,6 +59,7 @@ export default function Dashboard() {
   const checks = useQuery({ queryKey: ['checks'], queryFn: api.checks });
   const client = useQueryClient();
   const toast = useToast();
+  const confirm = useConfirm();
 
   const changeSort = (key: SortKey) => {
     const next = nextSort(sort, key);
@@ -246,8 +249,14 @@ export default function Dashboard() {
             title={`删除选中的 ${selected.length} 项检查项？`}
             variant="danger"
             disabled={bulk.isPending}
-            onClick={() => {
-              if (window.confirm(`删除选中的 ${selected.length} 项检查项？`)) bulk.mutate('remove');
+            onClick={async () => {
+              const ok = await confirm({
+                title: `删除选中的 ${selected.length} 项检查项？`,
+                description: '相关的 ping 历史与事件记录会一并删除，此操作不可撤销。',
+                confirmLabel: '删除',
+                danger: true
+              });
+              if (ok) bulk.mutate('remove');
             }}
           >
             <Trash2 size={13} />
@@ -258,7 +267,11 @@ export default function Dashboard() {
         </div>
       ) : null}
 
-      {visible.length === 0 ? (
+      {checks.isError ? (
+        <Banner tone="error" title="检查项加载失败">
+          {checks.error instanceof Error ? checks.error.message : '请稍后刷新页面重试。'}
+        </Banner>
+      ) : visible.length === 0 ? (
         <EmptyState>
           {all.length === 0 ? '还没有检查项，点右上角新建一个。' : '没有匹配的检查项。'}
         </EmptyState>
@@ -409,8 +422,14 @@ export default function Dashboard() {
                     variant="ghost"
                     title="删除"
                     aria-label="删除"
-                    onClick={() => {
-                      if (window.confirm(`删除检查项“${c.name || c.uuid}”？`)) remove.mutate(c);
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: `删除检查项“${c.name || c.uuid}”？`,
+                        description: '相关的 ping 历史与事件记录会一并删除，此操作不可撤销。',
+                        confirmLabel: '删除',
+                        danger: true
+                      });
+                      if (ok) remove.mutate(c);
                     }}
                   >
                     <Trash2 size={14} className="text-down-ink" />
