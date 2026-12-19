@@ -26,6 +26,12 @@ func New(cfg *config.Config, db *store.DB, d *daemon.Daemon, schemas []string, t
 	r.Use(chimw.Recoverer)
 	r.Use(requestLog)
 
+	// /healthz is the fleet-wide liveness entry (.github/docs/api-contract.md).
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
+
 	ph := &ping.Handler{DB: db, BodyLimit: cfg.PingBodyLimit, OnPrune: d.QueuePrune}
 
 	// One dispatcher covers both ping URL shapes: a UUID code, or the
