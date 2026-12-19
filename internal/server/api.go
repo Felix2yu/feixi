@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"regexp"
@@ -53,6 +54,26 @@ func (h *apiHandler) mount(r chi.Router, version string) {
 
 func jsonError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// validationErr 标记可直接展示给用户的参数/业务校验错误。
+type validationErr struct{ msg string }
+
+func (e *validationErr) Error() string { return e.msg }
+
+func invalidf(format string, args ...any) error {
+	return &validationErr{msg: fmt.Sprintf(format, args...)}
+}
+
+func isValidation(err error) bool {
+	var v *validationErr
+	return errors.As(err, &v)
+}
+
+// writeInternalErr 记录内部错误日志并返回通用 500 文案。
+func writeInternalErr(w http.ResponseWriter, err error) {
+	log.Printf("[feixi] internal error: %v", err)
+	jsonError(w, http.StatusInternalServerError, "服务器错误")
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -343,7 +364,7 @@ func (h *apiHandler) applySpec(ctx context.Context, c *engine.Check, s *spec, v 
 	}
 
 	if err := recomputeDeadline(c, h.db.Sched); err != nil {
-		return err
+		return invalidf("%s", err.Error())
 	}
 	_ = changed
 	return h.db.UpdateCheck(ctx, c)
@@ -400,12 +421,12 @@ func (h *apiHandler) resolveChannelIDs(ctx context.Context, projectID int64, raw
 		ch, err := h.db.ChannelByCode(ctx, code)
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {
-				return nil, false, fmt.Errorf("找不到渠道 %q", code)
+				return nil, false, invalidf("找不到渠道 %q", code)
 			}
 			return nil, false, err
 		}
 		if ch.ProjectID != projectID {
-			return nil, false, fmt.Errorf("渠道 %q 不属于这个项目", code)
+			return nil, false, invalidf("渠道 %q 不属于这个项目", code)
 		}
 		ids = append(ids, ch.ID)
 	}
@@ -503,7 +524,11 @@ func (h *apiHandler) createCheck(w http.ResponseWriter, r *http.Request, v int) 
 
 	channelIDs, explicit, err := h.resolveChannelIDs(r.Context(), project.ID, s.Channels)
 	if err != nil {
-		jsonError(w, http.StatusBadRequest, err.Error())
+		if isValidation(err) {
+			jsonError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeInternalErr(w, err)
 		return
 	}
 	if !explicit {
@@ -609,7 +634,7 @@ func (h *apiHandler) createCheck(w http.ResponseWriter, r *http.Request, v int) 
 			jsonError(w, http.StatusForbidden, "检查项数量已达上限")
 			return
 		}
-		jsonError(w, http.StatusBadRequest, "创建失败："+err.Error())
+		writeInternalErr(w, err)
 		return
 	}
 
@@ -628,7 +653,11 @@ func (h *apiHandler) writeSpecError(w http.ResponseWriter, err error) {
 		jsonError(w, http.StatusForbidden, "检查项数量已达上限")
 		return
 	}
-	jsonError(w, http.StatusBadRequest, "JSON 验证错误："+err.Error())
+	if isValidation(err) {
+		jsonError(w, http.StatusBadRequest, "JSON 验证错误："+err.Error())
+		return
+	}
+	writeInternalErr(w, err)
 }
 
 func firstNonEmpty(a, b string) string {
@@ -754,7 +783,11 @@ func (h *apiHandler) updateCheck(w http.ResponseWriter, r *http.Request, v int) 
 		*c = before
 		// 回滚写失败也没有别的出口：内存里的 c 已是原值，响应仍要回 400
 		_ = h.db.UpdateCheck(r.Context(), c)
-		jsonError(w, http.StatusBadRequest, err.Error())
+		if isValidation(err) {
+			jsonError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeInternalErr(w, err)
 		return
 	}
 	if explicit {
