@@ -67,7 +67,10 @@ self.addEventListener('fetch', (event) => {
         const res = await fetchWithTimeout(req);
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
+          caches
+            .open(CACHE)
+            .then((c) => c.put(req, copy))
+            .catch(() => undefined);
         }
         return res;
       })
