@@ -17,7 +17,20 @@ const links = [
 export default function App() {
   const project = useQuery({ queryKey: ['project'], queryFn: api.project });
   const [theme, setTheme] = useState<Theme>(() => preferredTheme());
+  const [online, setOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
   useEffect(() => watchSystemTheme(setTheme), []);
+  useEffect(() => {
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   return (
     <div className="min-h-full">
@@ -61,6 +74,14 @@ export default function App() {
           </div>
         </div>
       </header>
+      {!online && (
+        <div
+          role="status"
+          className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+        >
+          当前离线：飞檄不缓存监控数据，恢复联网后才能查看与操作。
+        </div>
+      )}
       <main className="mx-auto max-w-6xl px-4 py-5">
         <Outlet />
       </main>

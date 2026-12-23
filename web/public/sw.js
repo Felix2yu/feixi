@@ -8,10 +8,18 @@ const BUILD_VERSION = '__BUILD_VERSION__';
 const CACHE = 'feixi-' + BUILD_VERSION;
 const MAX_ENTRIES = 64;
 const DATA_PREFIXES = ['/api/', '/front/', '/ping/', '/badge/', '/b/'];
+const NET_TIMEOUT_MS = 8000;
+
+// 弱网/服务挂起时不能无限等：超时后回落到已缓存的壳或静态资源。
+function fetchWithTimeout(input, init = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NET_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
 
 // 要预缓存什么，问本次构建的入口 HTML：它引用的 hashed 产物与图标就是本次的全部。
 async function precacheUrls() {
-  const html = await (await fetch('/', { cache: 'reload' })).text();
+  const html = await (await fetchWithTimeout('/', { cache: 'reload' })).text();
   const refs = [
     ...html.matchAll(
       /\/(?:assets\/[^"']+|icon-[^"']+|favicon\.\w+|apple-touch-icon\.png|manifest\.webmanifest)/g
@@ -49,8 +57,20 @@ self.addEventListener('fetch', (event) => {
     return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('/')));
+    event.respondWith(
+      fetchWithTimeout(req).catch(async () => (await caches.match('/')) || Response.error())
+    );
   } else if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    event.respondWith(
+      caches.match(req).then(async (hit) => {
+        if (hit) return hit;
+        const res = await fetchWithTimeout(req);
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => undefined);
+        }
+        return res;
+      })
+    );
   }
 });
