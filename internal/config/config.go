@@ -59,6 +59,10 @@ type Config struct {
 	FlapScanInterval time.Duration
 
 	LogLevel string
+
+	// Token gates /api/* and /mcp with Bearer / ?token= when non-empty; empty
+	// keeps the self-hosted LAN-open default.
+	Token string
 }
 
 // Default is the single-tenant self-hosted shape: listen on all interfaces, keep
@@ -89,6 +93,7 @@ func Default() *Config {
 		FlapThreshold:        envInt("FEIXI_FLAP_THRESHOLD", 3),
 		FlapScanInterval:     envDuration("FEIXI_FLAP_SCAN_INTERVAL", time.Minute),
 		LogLevel:             env("FEIXI_LOG", "info"),
+		Token:                env("FEIXI_TOKEN", ""),
 	}
 }
 

@@ -116,7 +116,44 @@ curl $SITE_ROOT/api/v3/checks/<uuid>/flips/?seconds=86400
 curl $SITE_ROOT/api/v3/badges/
 ```
 
-**没有鉴权**：定位是内网自用，所有 `/api`、`/front`、`/ping` 接口都是开放的。要放到公网请自己套反向代理 + Basic Auth，或者只监听 `127.0.0.1`。
+**默认没有鉴权**：定位是内网自用，所有 `/api`、`/front`、`/ping` 接口默认开放。设了 `FEIXI_TOKEN` 后，`/api/*` 与 `/mcp` 需要携带 `Authorization: Bearer <token>` 或 `?token=<token>`，`/ping`、`/badge`、`/front` 与前端页面仍保持开放（探活工具与徽章不受影响）。要放到公网建议同时套反向代理 + TLS，或者只监听 `127.0.0.1`。
+
+## MCP 接入
+
+服务在 `/mcp` 暴露 MCP 的 Streamable HTTP 端点（Stateless、JSON 响应），可直接给 AI 客户端调用。设了 `FEIXI_TOKEN` 时同样要求 Bearer 或 `?token=`。
+
+```json
+{
+  "mcpServers": {
+    "feixi": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": { "Authorization": "Bearer <FEIXI_TOKEN>" }
+    }
+  }
+}
+```
+
+**工具（13 个）**
+
+| 工具 | 说明 |
+| --- | --- |
+| `checks_list` | 列出检查项，支持 `tag`、`slug`、`orderby` |
+| `check_get` | 按 UUID 或 `<项目前缀>/<slug>` 取单个检查项 |
+| `check_pings` | 最近 ping 记录（含响应耗时、响应体地址，最多 1000 条） |
+| `check_create` | 新建检查项，字段语义同 `POST /api/v3/checks/` |
+| `check_update` | 更新检查项，仅改动传入字段 |
+| `check_pause` / `check_resume` | 暂停 / 恢复 |
+| `check_events` | 合并 ping、状态翻转与通知事件，按时间倒序（最多 300 条） |
+| `downtime_stats` | 按月统计可用率与宕机明细，`months` 1–12（缺省 6），可传 `tz` |
+| `notifications_list` | 最近通知记录（最多 500 条） |
+| `notification_retry` | 重发一条失败通知 |
+| `schedule_preview` | 校验 cron 并给出接下来 3 次触发时间 |
+| `ping_report` | 以 MCP 为来源上报一次 success / fail / start / log ping |
+
+**资源**：`feixi://status`（全量状态摘要，含各检查项的状态与下次 ping）、`feixi://check/{code}/status`（单项状态文本 `Up`/`Late`/`Down`/`New`/`Paused`）。
+
+**提示词**：`create_check_for_job`（按任务描述生成新建检查项所需参数）、`incident_triage`（结合事件与统计做故障排查）。
 
 ## 从 healthchecks 迁移
 
@@ -156,6 +193,7 @@ feixi import checks.json               # 路径写 - 从标准输入读
 | `FEIXI_FLAP_THRESHOLD` | `3` | 窗口内翻转达到多少次后合并告警；设为 `0` 关闭抖动检测 |
 | `FEIXI_FLAP_SCAN_INTERVAL` | `1m` | 抖动结算扫描周期 |
 | `FEIXI_LOG` | `info` | `debug`/`info`/`warn`/`error` |
+| `FEIXI_TOKEN` | 空（不鉴权） | 设置后 `/api/*` 与 `/mcp` 需携带 `Authorization: Bearer <token>` 或 `?token=<token>`；`/ping`、`/badge`、`/front` 与页面不受影响 |
 
 ## 部署
 
