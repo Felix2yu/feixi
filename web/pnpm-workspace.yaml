@@ -2,3 +2,10 @@
 # 逐个批准而不是全局放开：只有确知需要的构建脚本会被执行。
 allowBuilds:
   esbuild: true
+
+# 修复 Dependabot 告警：
+# - cross-spawn <7.1.1（critical/high，经 eslint 引入）
+# - js-yaml <4.3.3（high，经 @eslint/eslintrc 引入）
+overrides:
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
