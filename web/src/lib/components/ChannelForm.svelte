@@ -42,7 +42,10 @@
   // 打开不同渠道时重新灌一遍字段（原 React 版在渲染期做同一件事）。
   // 只按 code 判重：渠道列表重取会换对象身份，但不该把正在编辑的内容冲掉。
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      seed = null;
+      return;
+    }
     const key = channel?.code ?? 'new';
     if (seed === key) return;
     seed = key;
@@ -79,7 +82,7 @@
   }
 </script>
 
-<Modal open title={channel ? '编辑渠道' : '新建渠道'} {onClose} wide>
+<Modal {open} title={channel ? '编辑渠道' : '新建渠道'} {onClose} wide>
   <div class="space-y-3">
     <Field label="名称">
       <Input bind:value={name} placeholder="Telegram 群组" />
