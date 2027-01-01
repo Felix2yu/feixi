@@ -2,7 +2,7 @@
 
 定时任务与守护进程的**死信开关**：给每个需要按时冒头的活儿一个 URL，它到点没来就报警。
 
-单 Go 二进制 + 内嵌 React 界面，数据落在一个 SQLite 文件里，通知走 apprise 的 URL 语法。
+单 Go 二进制 + 内嵌 Svelte 界面，数据落在一个 SQLite 文件里，通知走 apprise 的 URL 语法。
 
 ## 功能
 
@@ -228,14 +228,14 @@ make web     # pnpm install --frozen-lockfile + build 到 web/dist，再拷进 i
 make run     # 编译到 bin/feixi 并启动
 make dev     # 只起后端；前端另在 web 跑 pnpm dev 走 :5173 代理
 make test    # go test ./...
-make vet     # gofmt + go vet + tsc --noEmit
+make vet     # gofmt + go vet + svelte-check
 ```
 
-目录：`internal/engine` 是纯函数状态机（不碰数据库，所有时间边界都在这层测），`internal/store` 是唯一的数据访问层（SQLite 写连接池 `MaxOpenConns=1` + `BEGIN IMMEDIATE`），`internal/notify` 是 apprise 封装 + 投递队列，`internal/web` 是 React SPA 的 go:embed 位（npm 工程在 `web/`）。
+目录：`internal/engine` 是纯函数状态机（不碰数据库，所有时间边界都在这层测），`internal/store` 是唯一的数据访问层（SQLite 写连接池 `MaxOpenConns=1` + `BEGIN IMMEDIATE`），`internal/notify` 是 apprise 封装 + 投递队列，`internal/web` 是 Svelte SPA（SvelteKit 3 + adapter-static）的 go:embed 位（pnpm 工程在 `web/`）。
 
-PWA 图标的母版是 `web/brand/favicon.svg`（+ 栅格化出的 `icon-512-source.png`）；`web/public/` 下的七件套与 `favicon.svg` 是 `python3 /path/to/.github/pwa-preset/gen-icons.py --src web/brand/icon-512-source.png --svg web/brand/favicon.svg --bg '#1f2933' --out web/public` 的产物，别手改。Vite 会把 `public/` 原样拷进 `dist/` 根，再由 `go:embed all:dist` 打进二进制。
+PWA 图标的母版是 `web/brand/favicon.svg`（+ 栅格化出的 `icon-512-source.png`）；`web/static/` 下的七件套与 `favicon.svg` 是 `python3 /path/to/.github/pwa-preset/gen-icons.py --src web/brand/icon-512-source.png --svg web/brand/favicon.svg --bg '#1f2933' --out web/static` 的产物，别手改。SvelteKit 的 adapter-static 会把 `static/` 原样拷进 `dist/` 根，再由 `go:embed all:dist` 打进二进制。
 
-`public/sw.js` 的缓存名由本次构建的 `/assets` 文件名算出（发版即换名，activate 清旧），只在生产构建注册（`main.tsx` 里 `import.meta.env.DEV` 判掉），否则 vite 热更新会被旧壳拖住。这两个目录都在 `src/index.css` 的 `@source not` 里排除过：SVG 的 `transform="…"` 会被 Tailwind 当成 class 候选，白生成 `.transform` 与一串自定义属性。
+`static/sw.js` 的缓存名由本次构建的 `/_app/immutable` 文件名算出（发版即换名，activate 清旧），只在生产构建注册（根布局 `+layout.svelte` 里 `import.meta.env.PROD` 判掉），否则 vite 热更新会被旧壳拖住。这两个目录都在 `src/index.css` 的 `@source not` 里排除过：SVG 的 `transform="…"` 会被 Tailwind 当成 class 候选，白生成 `.transform` 与一串自定义属性。
 
 CI 接的是组织统一的 reusable workflow（`Felix2yu/.github`，pin 在 `@v1`）：`test` → `image` → `release` 三个 job。版本号由 git tag 通过 `-X main.version` 注入，本地 `go build` 出来是 `dev`。工具链版本只有一个来源：仓库根 `.nvmrc` 与 `web/package.json` 的 `packageManager`。
 

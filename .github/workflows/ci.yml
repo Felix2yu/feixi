@@ -36,7 +36,7 @@ jobs:
       web-lint-command: pnpm run lint
       frontend-stage-command: mkdir -p internal/web/dist && cp -R web/dist/. internal/web/dist/
       # ./... 是安全的：internal/web/dist 里提交了一个占位 .gitkeep，
-      # 没构建前端时 //go:embed all:dist 也能解析通过（静态资源走 public/，构建时拷进 dist）。
+      # 没构建前端时 //go:embed all:dist 也能解析通过（静态资源走 static/，由 adapter 拷进 dist）。
       test-packages: ./...
 
   image:

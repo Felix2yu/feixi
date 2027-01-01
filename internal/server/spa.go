@@ -52,8 +52,8 @@ func serveStatic(w http.ResponseWriter, req *http.Request, files fs.FS) {
 		name = "index.html"
 	}
 
-	if strings.HasPrefix(name, "assets/") {
-		// Vite names hashed bundles, so they can be cached forever.
+	if strings.HasPrefix(name, "_app/immutable/") {
+		// SvelteKit names hashed bundles under _app/immutable, so they can be cached forever.
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")

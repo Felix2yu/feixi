@@ -3,6 +3,9 @@
 allowBuilds:
   esbuild: true
 
+minimumReleaseAgeExclude:
+  - '@lucide/svelte@1.98.0'
+
 # 修复 Dependabot 告警：
 # - cross-spawn <7.1.1（critical/high，经 eslint 引入）
 # - js-yaml <4.3.3（high，经 @eslint/eslintrc 引入）

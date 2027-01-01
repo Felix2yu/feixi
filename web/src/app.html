@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>飞檄</title>
+    <meta name="theme-color" content="#1f2933" />
+    <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="飞檄" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="%sveltekit.assets%/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" sizes="180x180" />
+    <script>
+      // 首屏前就把 .dark 挂上，避免深色偏好下白闪一下；规则与 src/lib/theme.ts 一致。
+      // 必须排在 head 占位符（sveltekit 注入 bundle 样式与脚本的那行）之前：
+      // 样式到得晚，主题脚本先于它执行才不闪。
+      // 注意：这段注释里不要写出占位符原样文本，Kit 只替换第一次出现，写进来会把注入点顶掉。
+      try {
+        var stored = localStorage.getItem('feixi-theme');
+        if (stored === 'dark' || (!stored && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+    %sveltekit.head%
+  </head>
+  <body>
+    <!-- display:contents 让包裹层不生成盒子，百分比高度直接落到页面根节点上；
+         id=root 是 index.css 高度链（html/body/#root）的落点，不能去掉。 -->
+    <div id="root" style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

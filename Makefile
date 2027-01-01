@@ -30,7 +30,7 @@ test:
 lint:
 	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "未格式化："; echo "$$out"; exit 1; fi
 	go vet ./...
-	cd web && pnpm exec tsc --noEmit
+	cd web && pnpm run typecheck
 
 # 深度检查：在 lint 之上加 golangci-lint（存量告警未清零前会红，故不并入 lint）
 lint-strict: lint

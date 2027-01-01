@@ -1,4 +1,4 @@
-import type { Display } from './types';
+import type { Display, Ping } from './types';
 
 export interface StatusMeta {
   label: string;
@@ -67,3 +67,8 @@ export const STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: 'grace', label: '延迟' },
   { value: 'down', label: '宕机' }
 ];
+
+// Ping 的五种类型在界面上的叫法：事件流与 Ping 记录表共用，改一个词两边都会跟着变。
+export function pingKindLabel(kind: Ping['type']): string {
+  return { success: '成功', start: '开始', log: '日志', fail: '失败', ign: '忽略' }[kind] ?? kind;
+}

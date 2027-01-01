@@ -6,8 +6,8 @@
 ## 项目概览
 
 飞檄（feixi）是定时任务 / 守护进程的死信开关：检查项到点未 ping 即告警，带状态徽章、
-对外状态页与通知重试。Go 1.27（chi + modernc SQLite 纯 Go 驱动），单二进制内嵌 React
-前端产物；通知走 apprise URL。
+对外状态页与通知重试。Go 1.27（chi + modernc SQLite 纯 Go 驱动），单二进制内嵌 Svelte 5
+（SvelteKit 3 + adapter-static）前端产物；通知走 apprise URL。
 
 ## 目录
 
@@ -17,7 +17,7 @@
 - `internal/engine/`、`internal/daemon/`、`internal/cronex/`：调度、状态判定与 cron 解析
 - `internal/ping/`、`internal/notify/`：ping 处理与通知投递
 - `internal/badge/`、`internal/format/`、`internal/tzutil/`、`internal/safenet/`、`internal/hcimport/`
-- `web/`：React 前端（构建产物进 `internal/web/dist`，`go:embed` 嵌入）
+- `web/`：Svelte 前端（SvelteKit 3 文件路由 + adapter-static，构建产物进 `internal/web/dist`，`go:embed` 嵌入）
 
 ## 命令
 

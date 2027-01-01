@@ -1,4 +1,8 @@
 dist/
 node_modules/
 brand/
+.svelte-kit/
+.svelte-check/
 pnpm-lock.yaml
+# 跨仓同步的只读传输层副本（web-presets），逐字节保留，不要在本仓格式化
+src/lib/http-client.ts
