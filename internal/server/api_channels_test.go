@@ -411,7 +411,7 @@ func TestSPAStatic(t *testing.T) {
 		t.Errorf("index should stay revalidatable, got %q", res.Header.Get("Cache-Control"))
 	}
 
-	res = ts.do(t, "GET", "/assets/"+asset, nil)
+	res = ts.do(t, "GET", "/_app/immutable/assets/"+asset, nil)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("asset = %d", res.StatusCode)
 	}
@@ -429,7 +429,7 @@ func TestSPAStatic(t *testing.T) {
 	}
 
 	// 带扩展名的缺失文件不再吐壳页：manifest 被 HTML 顶替时 PWA 会静默失效。
-	res = ts.do(t, "GET", "/assets/definitely-missing.js", nil)
+	res = ts.do(t, "GET", "/_app/immutable/assets/definitely-missing.js", nil)
 	if res.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing asset = %d, want 404", res.StatusCode)
 	}
@@ -497,9 +497,9 @@ func TestServeStaticRejectsTraversal(t *testing.T) {
 // TestServeStaticAssetRules 用内存 FS 验静态规则，不依赖有没有跑过 make web。
 func TestServeStaticAssetRules(t *testing.T) {
 	files := fstest.MapFS{
-		"index.html":           {Data: []byte("<!doctype html>壳")},
-		"manifest.webmanifest": {Data: []byte(`{"name":"飞檄"}`)},
-		"assets/index-ABCD.js": {Data: []byte("console.log(1)")},
+		"index.html":                          {Data: []byte("<!doctype html>壳")},
+		"manifest.webmanifest":                {Data: []byte(`{"name":"飞檄"}`)},
+		"_app/immutable/assets/index-ABCD.js": {Data: []byte("console.log(1)")},
 	}
 
 	tests := []struct {
@@ -513,11 +513,11 @@ func TestServeStaticAssetRules(t *testing.T) {
 		{"/checks/9f2c1a", http.StatusOK, "text/html; charset=utf-8", "no-cache", "壳"},
 		{"/gone/page.html", http.StatusOK, "text/html; charset=utf-8", "no-cache", "壳"},
 		{"/manifest.webmanifest", http.StatusOK, "application/manifest+json", "no-cache", "飞檄"},
-		{"/assets/index-ABCD.js", http.StatusOK, "text/javascript; charset=utf-8", "immutable", "console"},
+		{"/_app/immutable/assets/index-ABCD.js", http.StatusOK, "text/javascript; charset=utf-8", "immutable", "console"},
 		{"/manifest-typo.webmanifest", http.StatusNotFound, "text/plain; charset=utf-8", "", ""},
 		{"/icon-192.png", http.StatusNotFound, "text/plain; charset=utf-8", "", ""},
 		{"/wp-login.php", http.StatusNotFound, "text/plain; charset=utf-8", "", ""},
-		{"/assets/missing-ABCD.js", http.StatusNotFound, "text/plain; charset=utf-8", "", ""},
+		{"/_app/immutable/assets/missing-ABCD.js", http.StatusNotFound, "text/plain; charset=utf-8", "", ""},
 	}
 	for _, tt := range tests {
 		rec := httptest.NewRecorder()
@@ -576,22 +576,23 @@ func TestServeStaticSWVersionStamped(t *testing.T) {
 	}
 }
 
-// firstAsset picks any file under assets/ so the cache header branch is real.
+// firstAsset picks any file under _app/immutable/assets so the cache header branch is real.
 func firstAsset(t *testing.T, files fs.FS) string {
 	t.Helper()
+	const dir = "_app/immutable/assets"
 	var name string
-	err := fs.WalkDir(files, "assets", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if !d.IsDir() {
-			name = strings.TrimPrefix(path, "assets/")
+			name = strings.TrimPrefix(path, dir+"/")
 			return fs.SkipAll
 		}
 		return nil
 	})
 	if err != nil || name == "" {
-		t.Skip("dist/assets 里没有产物")
+		t.Skip("dist/_app/immutable/assets 里没有产物")
 	}
 	return name
 }
